@@ -1,0 +1,17 @@
+# payment-service (Node.js) - mock card gateway, idempotent charges
+# Non-secret runtime configuration, injected as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payment-service-config
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/name: payment-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shopverse
+data:
+  PORT: "8084"
+  LOG_LEVEL: "info"
+  PAYMENT_FAILURE_RATE: "0.05"
+  PAYMENT_MIN_LATENCY_MS: "50"
+  PAYMENT_MAX_LATENCY_MS: "300"

@@ -1,0 +1,20 @@
+# notification-service (Python / FastAPI) - Redis Streams consumer, in-app + Slack notifications
+# ClusterIP Service. In-cluster DNS: http://notification-service:8085
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/name: notification-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shopverse
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: notification-service
+  ports:
+    - name: http
+      port: 8085
+      targetPort: http
+      protocol: TCP

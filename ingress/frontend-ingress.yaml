@@ -1,0 +1,55 @@
+# Frontend Ingress: routes /account, /admin and / (storefront) to the 3 React/nginx UIs.
+#
+# Shares ONE ALB with backend-ingress.yaml through the IngressGroup "shopverse". group.order 20 puts
+# these rules after the /api/* rules. Inside this Ingress the rules keep the order listed, so
+# /account and /admin must stay ABOVE the "/" catch-all.
+#
+# HTTPS: see the note in backend-ingress.yaml; uncomment the (HTTPS) lines in both files together.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shopverse-frontend
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: shopverse
+  annotations:
+    alb.ingress.kubernetes.io/group.name: shopverse
+    alb.ingress.kubernetes.io/group.order: "20"
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'                       # (HTTPS)
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"                                                     # (HTTPS)
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:071179222879:certificate/XXXX # (HTTPS)
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /account
+            pathType: Prefix
+            backend:
+              service:
+                name: account-ui
+                port:
+                  number: 3001
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-ui
+                port:
+                  number: 3002
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: storefront-ui
+                port:
+                  number: 3000

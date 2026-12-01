@@ -1,0 +1,17 @@
+# notification-service (Python / FastAPI) - Redis Streams consumer, in-app + Slack notifications
+# Non-secret runtime configuration, injected as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notification-service-config
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/name: notification-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shopverse
+data:
+  PORT: "8085"
+  LOG_LEVEL: "INFO"
+  REDIS_URL: "redis://redis:6379/0"
+  EVENTS_STREAM: "order-events"
+  CONSUMER_GROUP: "notification-service"

@@ -1,0 +1,70 @@
+# Backend Ingress: routes /api/* to the 5 backend services.
+#
+# Shares ONE ALB with frontend-ingress.yaml through the IngressGroup "shopverse" (AWS Load Balancer
+# Controller). group.order 10 < 20, so these /api/* rules are evaluated before the storefront's "/"
+# catch-all. /internal/* and /metrics are never routed, so they are not reachable from the internet.
+#
+# HTTPS: once you have an ACM certificate and a domain, uncomment the three lines marked (HTTPS) here
+# AND in frontend-ingress.yaml (both Ingresses in a group must agree on listeners), and add `host:`.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shopverse-backend
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shopverse
+  annotations:
+    alb.ingress.kubernetes.io/group.name: shopverse
+    alb.ingress.kubernetes.io/group.order: "10"
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'                       # (HTTPS)
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"                                                     # (HTTPS)
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:071179222879:certificate/XXXX # (HTTPS)
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /api/users
+            pathType: Prefix
+            backend:
+              service:
+                name: user-service
+                port:
+                  number: 8081
+          - path: /api/products
+            pathType: Prefix
+            backend:
+              service:
+                name: product-service
+                port:
+                  number: 8082
+          - path: /api/orders
+            pathType: Prefix
+            backend:
+              service:
+                name: order-service
+                port:
+                  number: 8083
+          - path: /api/payments
+            pathType: Prefix
+            backend:
+              service:
+                name: payment-service
+                port:
+                  number: 8084
+          - path: /api/notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8085

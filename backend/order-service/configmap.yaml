@@ -1,0 +1,17 @@
+# order-service (Go) - checkout saga orchestrator, publishes order events
+# Non-secret runtime configuration, injected as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-service-config
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/name: order-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shopverse
+data:
+  PORT: "8083"
+  REDIS_ADDR: "redis:6379"
+  EVENTS_STREAM: "order-events"
+  PRODUCT_SERVICE_URL: "http://product-service:8082"
+  PAYMENT_SERVICE_URL: "http://payment-service:8084"

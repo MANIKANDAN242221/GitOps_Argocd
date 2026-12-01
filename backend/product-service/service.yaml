@@ -1,0 +1,20 @@
+# product-service (Python / FastAPI) - catalog and atomic stock reservation
+# ClusterIP Service. In-cluster DNS: http://product-service:8082
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-service
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/name: product-service
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shopverse
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: product-service
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http
+      protocol: TCP

@@ -1,0 +1,15 @@
+# account-ui (React + nginx) - customer account portal
+# Runtime config for nginx. BASE_PATH is substituted into the nginx config at startup and
+# must match the --build-arg BASE_PATH the image was built with (/account/).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: account-ui-config
+  namespace: shopverse
+  labels:
+    app.kubernetes.io/name: account-ui
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: shopverse
+data:
+  BASE_PATH: "/account/"
+  NGINX_ENTRYPOINT_QUIET_LOGS: "1"
