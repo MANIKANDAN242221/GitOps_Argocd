@@ -1,0 +1,12 @@
+# Read by nginx's envsubst at startup (see frontend/nginx.conf).
+# After changing a value: kubectl -n dev rollout restart deploy/gitops-frontend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitops-frontend-config
+  namespace: dev
+  labels:
+    app: gitops-frontend
+data:
+  # Upstream for nginx's /api/ proxy. Must be an FQDN (nginx's resolver ignores search domains).
+  BACKEND_URL: http://gitops-backend-svc.dev.svc.cluster.local:80

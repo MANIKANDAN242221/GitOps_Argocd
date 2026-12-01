@@ -1,0 +1,32 @@
+# Everything except /api -> frontend. Shares ONE ALB with backend/ingress.yaml
+# (same group.name). group.order 20 = evaluated after the backend's /api rule.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gitops-frontend-ingress
+  namespace: dev
+  labels:
+    app: gitops-frontend
+  annotations:
+    alb.ingress.kubernetes.io/group.name: gitops-dev
+    alb.ingress.kubernetes.io/group.order: "20"
+    alb.ingress.kubernetes.io/load-balancer-name: gitops-dev-alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=30
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gitops-frontend-svc
+                port:
+                  number: 80

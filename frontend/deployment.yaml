@@ -1,0 +1,119 @@
+# React build served by nginx-unprivileged (uid 101) on :8080.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitops-frontend
+  namespace: dev
+  labels:
+    app: gitops-frontend
+    app.kubernetes.io/name: gitops-frontend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: gitops-app
+spec:
+  # No "replicas": the HPA (hpa.yaml) owns the pod count.
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: gitops-frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: gitops-frontend
+        app.kubernetes.io/name: gitops-frontend
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: gitops-app
+    spec:
+      # Run on the Application-node node group.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: eks.amazonaws.com/nodegroup
+                    operator: In
+                    values: ["Application-node"]
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: gitops-frontend
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101 # nginx user in nginx-unprivileged
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gitops-frontend
+          # CI should pin an immutable tag (git SHA) instead of ":latest".
+          image: 071179222879.dkr.ecr.ap-south-1.amazonaws.com/gitops-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: gitops-frontend-config
+            - secretRef:
+                name: gitops-frontend-secret
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m # HPA percentages are measured against requests
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # Keep serving while the ALB deregisters the pod (no 502s on rollout).
+              exec:
+                command: ["sleep", "15"]
+          # Writable paths nginx needs with a read-only root filesystem.
+          volumeMounts:
+            - name: tmp # pid file + nginx temp dirs
+              mountPath: /tmp
+            - name: nginx-conf # config rendered from the template at startup
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: nginx-conf
+          emptyDir:
+            sizeLimit: 1Mi

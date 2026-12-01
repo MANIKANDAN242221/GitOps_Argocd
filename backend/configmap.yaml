@@ -1,0 +1,13 @@
+# Non-sensitive backend settings, loaded as env vars (envFrom).
+# After changing a value: kubectl -n dev rollout restart deploy/gitops-backend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitops-backend-config
+  namespace: dev
+  labels:
+    app: gitops-backend
+data:
+  PORT: "3000"
+  APP_ENV: dev
+  LOG_LEVEL: info
